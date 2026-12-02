@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0d0b19">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LIVO">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>LIVO — Conectando o mundo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0d0b19; color: #f5f3ff; min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 18px 20px; border-bottom: 1px solid rgba(167,139,250,0.2); display: flex; align-items: center; justify-content: space-between; background: #141126; }
+    .brand { font-size: 1.35rem; font-weight: 800; color: #a78bfa; letter-spacing: 0.08em; }
+    .badge { font-size: 0.75rem; background: rgba(167,139,250,0.16); color: #ddd6fe; padding: 4px 10px; border-radius: 999px; }
+    main { flex: 1; padding: 24px 20px; max-width: 640px; width: 100%; margin: 0 auto; }
+    .card { background: #19152e; border: 1px solid rgba(167,139,250,0.25); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    h1 { font-size: 1.3rem; margin-bottom: 8px; }
+    p { color: #c4b5fd; line-height: 1.5; font-size: 0.95rem; }
+    button { margin-top: 14px; background: #7c3aed; color: #fff; border: none; padding: 12px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; width: 100%; font-size: 0.95rem; }
+    button:active { opacity: 0.85; }
+    .status { margin-top: 12px; font-size: 0.85rem; color: #a78bfa; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">LIVO</div>
+    <div class="badge">Entre no futuro</div>
+  </header>
+  <main>
+    <div class="card">
+      <h1>LIVO pronto para o telemóvel</h1>
+      <p>Base configurada com manifesto PWA, ícones e Service Worker. Cole o restante do seu código do LIVO dentro desta estrutura mantendo o link do manifesto e o registo do Service Worker.</p>
+      <button id="installBtn" type="button">Instalar aplicativo</button>
+      <div class="status" id="statusText">A verificar suporte a instalação...</div>
+    </div>
+  </main>
+  <script>
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    const statusText = document.getElementById('statusText');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      statusText.textContent = 'Pronto para instalar no ecrã inicial.';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        statusText.textContent = choice.outcome === 'accepted' ? 'LIVO instalado.' : 'Instalação cancelada.';
+        deferredPrompt = null;
+      } else {
+        statusText.textContent = 'Use o menu do navegador (⋮) e toque em "Adicionar ao ecrã inicial" ou "Instalar aplicativo".';
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => {
+            if (!deferredPrompt) {
+              statusText.textContent = 'Service Worker ativo. Abra num endereço HTTPS para instalar como app.';
+            }
+          })
+          .catch(() => {
+            statusText.textContent = 'Service Worker não pôde iniciar neste contexto local.';
+          });
+      });
+    }
+  </script>
+</body>
+</html>
